@@ -38,7 +38,7 @@ def ev(s):
  return(sc+sc*(24-oc.bit_count())//48+3*(mb-mw))*(1-2*sd)
 TT={};H={};KL={};ND=BG=0
 class Ab(Exception):pass
-def order(s,mv,tm,pl=0):return sorted(mv,key=lambda m:(m!=tm,-(c:=m[1]).bit_count()-2*(c&s[2]).bit_count(),-H.get((m[0][0],m[0][-1]),0)-50*(m==KL.get(pl))))
+def order(s,mv,tm,pl=0):return sorted(mv,key=lambda m:(m!=tm,-(c:=m[1]).bit_count()-2*(c&s[2]).bit_count()-(m[0][-1]<4 or m[0][-1]>27),-H.get((m[0][0],m[0][-1]),0)-50*(m==KL.get(pl))))
 def srch(s,d,a,b,pl,nc,gen=gen,apply=apply,order=order,ev=ev):
  global ND;ND+=1
  if ND>BG:raise Ab
@@ -64,7 +64,6 @@ def srch(s,d,a,b,pl,nc,gen=gen,apply=apply,order=order,ev=ev):
   if -srch((s[0],s[1],s[2],1-s[3]),d-3,-b,-b+1,pl+1,nc+1)>=b:return b
  a0=a;best=-1e9;bm=mv[0]
  for i,m in enumerate(order(s,mv,tm,pl)):
-  if i and d<3 and not m[1] and ev(s)+150<a:continue
   cn=(nc+1)*(not m[1])
   if not i:v=-srch(apply(s,m),d-1,-b,-a,pl+1,cn)
   else:
@@ -99,7 +98,7 @@ def run_env(u):
   s=parse(*g["position"].split()[:2])
   L=g["legal_moves"];mv=[m for m in gen(s)if mstr(m)in L]
   if mv[1:]:
-   m,_,nd=best_move(s,int(min((4e4,1e5)[(s[0]|s[1]).bit_count()<13],max(3e3,(17e6-SP)/(740-g["game"]*30)))),mv,g["no_capture_plies"]);SP+=nd;mv=mstr(m)
+   m,_,nd=best_move(s,int(min((4e4,1e5)[(s[0]|s[1]).bit_count()<13],max(3e3,(12e6-SP)/(740-g["game"]*30)))),mv,g["no_capture_plies"]);SP+=nd;mv=mstr(m)
   elif mv:mv=mstr(mv[0])
   else:mv=L[0]
   try:g=post(u,"/move",{"game":g["game"],"move":mv})
