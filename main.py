@@ -42,22 +42,19 @@ def ev(s):
 MATE=10**5;TT={};H={};KL={};ND=BG=0
 class Ab(Exception):pass
 def order(s,mv,tm,pl=0):return sorted(mv,key=lambda m:(m!=tm,-(c:=m[1]).bit_count()-2*(c&s[2]).bit_count(),-H.get(m[0][0]*32+m[0][-1],0)-50*(m==KL.get(pl))))
-def qs(s,a,b,pl,nc):
- global ND;ND+=1
- if ND>BG:raise Ab
- mv=gen(s)
- if not mv:return-MATE+pl
- if not mv[0][1]:return min(b,max(a,ev(s)))
- for m in order(s,mv,None,pl):
-  v=-qs(apply(s,m),-b,-a,pl+1,(nc+1)*(not m[1]))
-  if v>=b:return b
-  if v>a:a=v
- return a
 def srch(s,d,a,b,pl,nc):
  global ND;ND+=1
  if ND>BG:raise Ab
  if nc>=40:return 0
- if d<1:return qs(s,a,b,pl,nc)
+ if d<1:
+  mv=gen(s)
+  if not mv:return-MATE+pl
+  if not mv[0][1]:return min(b,max(a,ev(s)))
+  for m in order(s,mv,None,pl):
+   v=-srch(apply(s,m),-1,-b,-a,pl+1,(nc+1)*(not m[1]))
+   if v>=b:return b
+   if v>a:a=v
+  return a
  tm=ent[3]if(ent:=TT.get(s+(nc,)))else None
  if ent and ent[0]>=d:
   ed,evv,fl,tm=ent
@@ -104,11 +101,14 @@ def parse(t,sd):
  return(B,W,K,sd!="b")
 post=lambda u,p,b:json.load(U(u+p,json.dumps(b).encode(),10))
 def run_env(u):
- g=post(u,"/game",{})
+ SP=0;g=post(u,"/game",{})
  while g["status"]=="your_move":
   s=parse(*g["position"].split()[:2])
   L=g["legal_moves"];mv=[m for m in gen(s)if mstr(m)in L]
-  mv=mstr(best_move(s,int((36e3,9e4)[(s[0]|s[1]).bit_count()<13]*min(1,g["clock_left_ms"]/18e4)),mv,g["no_capture_plies"])[0])if mv[1:]else mstr(mv[0])if mv else L[0]
+  if mv[1:]:
+   m,_,nd=best_move(s,int(min((36e3,9e4)[(s[0]|s[1]).bit_count()<13],max(3e3,(16e6-SP)/((g["games"]-g["game"])*30+20)))),mv,g["no_capture_plies"]);SP+=nd;mv=mstr(m)
+  elif mv:mv=mstr(mv[0])
+  else:mv=L[0]
   try:g=post(u,"/move",{"game":g["game"],"move":mv})
   except:g=post(u,"/game",{})
   if g["status"]=="over":g=post(u,"/game",{})
