@@ -1,5 +1,5 @@
 import os,json;from urllib.request import urlopen as U
-RC=[(r,2*o+r%2)for r in range(8)for o in range(4)]
+RC=[(i//4,2*(i%4)+i//4%2)for i in range(32)]
 IX={v:i for i,v in enumerate(RC)};DR=((2,3),(0,1),(0,1,2,3))
 NB=[[(IX.get((r+dr,c+dc),-1),IX.get((r+2*dr,c+2*dc),-1))for dr,dc in((-1,-1),(-1,1),(1,-1),(1,1))]for r,c in RC]
 def bits(x):
@@ -41,7 +41,7 @@ def ev(s):
  return(sc+sc*(24-oc.bit_count())//48+3*(mb-mw))*(1-2*sd)
 MATE=10**5;TT={};H={};KL={};ND=BG=0
 class Ab(Exception):pass
-def order(s,mv,tm,pl=0):return sorted(mv,key=lambda m:(m!=tm,-(c:=m[1]).bit_count()-2*(c&s[2]).bit_count(),-H.get(m[0][0]*32+m[0][-1],0)-50*(m==KL.get(pl))))
+def order(s,mv,tm,pl=0):return sorted(mv,key=lambda m:(m!=tm,-(c:=m[1]).bit_count()-2*(c&s[2]).bit_count()-(m[0][-1]<4 or m[0][-1]>27),-H.get((m[0][0],m[0][-1]),0)-50*(m==KL.get(pl))))
 def srch(s,d,a,b,pl,nc):
  global ND;ND+=1
  if ND>BG:raise Ab
@@ -55,7 +55,7 @@ def srch(s,d,a,b,pl,nc):
    if v>=b:return b
    if v>a:a=v
   return a
- tm=ent[3]if(ent:=TT.get(s+(nc,)))else None
+ tm=(ent:=TT.get(s+(nc,)))and ent[3]
  if ent and ent[0]>=d:
   ed,evv,fl,tm=ent
   if not fl:return evv
@@ -68,11 +68,11 @@ def srch(s,d,a,b,pl,nc):
   cn=(nc+1)*(not m[1])
   if not i:v=-srch(apply(s,m),d-1,-b,-a,pl+1,cn)
   else:
-   v=-srch(apply(s,m),d-1,-a-1,-a,pl+1,cn)
+   v=-srch(apply(s,m),d-1-(i>2<d and not m[1]),-a-1,-a,pl+1,cn)
    if a<v<b:v=-srch(apply(s,m),d-1,-b,-a,pl+1,cn)
   if v>best:best=v;bm=m
   if v>a:a=v
-  if a>=b:k=m[0][0]*32+m[0][-1];H[k]=H.get(k,0)+d*d;KL[pl]=m;break
+  if a>=b:k=(m[0][0],m[0][-1]);H[k]=H.get(k,0)+d*d;KL[pl]=m;break
  TT[s+(nc,)]=(d,best,(best>=b)+(best<=a0)*2,bm);return best
 def best_move(s,budget,mv=None,nc=0):
  global ND,BG;ND=0;BG=budget
@@ -93,8 +93,7 @@ def best_move(s,budget,mv=None,nc=0):
    bm,bs=cb,a
   except Ab:break
  return bm,bs,ND
-sname=lambda q:chr(97+RC[q][1])+str(RC[q][0]+1)
-mstr=lambda m:"".join(sname(x)for x in m[0])
+mstr=lambda m:"".join(chr(97+RC[x][1])+str(RC[x][0]+1)for x in m[0])
 def parse(t,sd):
  B=W=K=0
  for i,ch in enumerate(t):B|=(ch in"bB")<<i;W|=(ch in"wW")<<i;K|=(ch in"BW")<<i
@@ -106,10 +105,10 @@ def run_env(u):
   s=parse(*g["position"].split()[:2])
   L=g["legal_moves"];mv=[m for m in gen(s)if mstr(m)in L]
   if mv[1:]:
-   m,_,nd=best_move(s,int(min((36e3,9e4)[(s[0]|s[1]).bit_count()<13],max(3e3,(16e6-SP)/((g["games"]-g["game"])*30+20)))),mv,g["no_capture_plies"]);SP+=nd;mv=mstr(m)
+   m,_,nd=best_move(s,int(min((4e4,1e5)[(s[0]|s[1]).bit_count()<13],max(3e3,(18e6-SP)/((24-g["game"])*30+20)))),mv,g["no_capture_plies"]);SP+=nd;mv=mstr(m)
   elif mv:mv=mstr(mv[0])
   else:mv=L[0]
   try:g=post(u,"/move",{"game":g["game"],"move":mv})
-  except:g=post(u,"/game",{})
+  except:g={"status":"over"}
   if g["status"]=="over":g=post(u,"/game",{})
 if(u:=os.getenv("MAKEFUN_ENV_URL")):run_env(u)
