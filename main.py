@@ -3,7 +3,7 @@ RC=[(i//4,2*(i%4)+i//4%2)for i in range(32)]
 IX={v:i for i,v in enumerate(RC)};DR=((2,3),(0,1),(0,1,2,3))
 NB=[[(IX.get((r+dr,c+dc),-1),IX.get((r+2*dr,c+2*dc),-1))for dr,dc in((-1,-1),(-1,1),(1,-1),(1,1))]for r,c in RC]
 def bits(x):
- while x:b=x&-x;yield b.bit_length()-1;x^=b
+ while x:yield(x&-x).bit_length()-1;x&=x-1
 def gen(s):
  B,W,K,sd=s;own=[B,W][sd];opp=B^W^own;occ=B|W;caps=[]
  def dfs(cur,op,oc,pa,cp,kg):
@@ -38,7 +38,7 @@ def ev(s):
  return(sc+sc*(24-oc.bit_count())//48+3*(mb-mw))*(1-2*sd)
 TT={};H={};KL={};ND=BG=0
 class Ab(Exception):pass
-def order(s,mv,tm,pl=0):return sorted(mv,key=lambda m:(m!=tm,-(c:=m[1]).bit_count()-2*(c&s[2]).bit_count()-(m[0][-1]<4 or m[0][-1]>27),-H.get((m[0][0],m[0][-1]),0)-50*(m==KL.get(pl))))
+def order(s,mv,tm,pl=0):return sorted(mv,key=lambda m:(m!=tm,-(c:=m[1]).bit_count()-2*(c&s[2]).bit_count(),-H.get((m[0][0],m[0][-1]),0)-50*(m==KL.get(pl))))
 def srch(s,d,a,b,pl,nc,gen=gen,apply=apply,order=order,ev=ev):
  global ND;ND+=1
  if ND>BG:raise Ab
@@ -64,13 +64,13 @@ def srch(s,d,a,b,pl,nc,gen=gen,apply=apply,order=order,ev=ev):
   if -srch((s[0],s[1],s[2],1-s[3]),d-3,-b,-b+1,pl+1,nc+1)>=b:return b
  a0=a;best=-1e9;bm=mv[0]
  for i,m in enumerate(order(s,mv,tm,pl)):
+  if i and d<3 and not m[1] and ev(s)+150<a:continue
   cn=(nc+1)*(not m[1])
   if not i:v=-srch(apply(s,m),d-1,-b,-a,pl+1,cn)
   else:
    v=-srch(apply(s,m),d-1-(i>2<d and not m[1]),-a-1,-a,pl+1,cn)
    if a<v<b:v=-srch(apply(s,m),d-1,-b,-a,pl+1,cn)
-  if v>best:best=v;bm=m
-  if v>a:a=v
+  if v>best:best=v;bm=m;a=max(a,v)
   if a>=b:k=(m[0][0],m[0][-1]);H[k]=H.get(k,0)+d*d;KL[pl]=m;break
  TT[s]=(d,best,(best>=b)+(best<=a0)*2,bm);return best
 def best_move(s,budget,mv=None,nc=0):
@@ -99,7 +99,7 @@ def run_env(u):
   s=parse(*g["position"].split()[:2])
   L=g["legal_moves"];mv=[m for m in gen(s)if mstr(m)in L]
   if mv[1:]:
-   m,_,nd=best_move(s,int(min((4e4,1e5)[(s[0]|s[1]).bit_count()<13],max(3e3,(17e6-SP)/((24-g["game"])*30+20)))),mv,g["no_capture_plies"]);SP+=nd;mv=mstr(m)
+   m,_,nd=best_move(s,int(min((4e4,1e5)[(s[0]|s[1]).bit_count()<13],max(3e3,(17e6-SP)/(740-g["game"]*30)))),mv,g["no_capture_plies"]);SP+=nd;mv=mstr(m)
   elif mv:mv=mstr(mv[0])
   else:mv=L[0]
   try:g=post(u,"/move",{"game":g["game"],"move":mv})
