@@ -74,7 +74,8 @@ def srch(s,d,a,b,pl,nc,gen=gen,apply=apply,order=order,ev=ev):
   if a>=b:k=(m[0][0],m[0][-1]);H[k]=H.get(k,0)+d*d;KL[pl]=m;break
  TT[s]=(d,best,(best>=b)+(best<=a0)*2,bm);return best
 def best_move(s,budget,mv=None,nc=0):
- global ND,BG;ND=0;BG=budget;TT.clear();H.clear();KL.clear()
+ global ND,BG;ND=0;BG=budget
+ for d in(TT,H,KL):d.clear()
  mv=mv or gen(s)
  if not mv:return None,0,0
  bm,bs=mv[0],0
