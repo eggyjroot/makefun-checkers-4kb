@@ -32,9 +32,9 @@ for i,(r,c)in enumerate(RC):
  PK[i]=272-3*(abs(c-3.5)+abs(r-3.5))
 PW=[PB[IX[(7-r,7-c)]]for r,c in RC]
 def ev(s):
- B,W,K,sd=s;oc=B|W;sc=mb=mw=0;x=oc
- while x:
-  b=x&-x;q=b.bit_length()-1;x^=b;kg=K>>q&1;w=W>>q&1;sc+=(1-2*w)*(PK if kg else(PB,PW)[w])[q];mo=(NM[q][2*kg or w]&~oc).bit_count();mb+=mo*(1-w);mw+=mo*w
+ B,W,K,sd=s;oc=B|W;sc=mb=mw=0
+ for q in bits(oc):
+  kg=K>>q&1;w=W>>q&1;sc+=(1-2*w)*(PK if kg else(PB,PW)[w])[q];mo=(NM[q][2*kg or w]&~oc).bit_count();mb+=mo*(1-w);mw+=mo*w
  return(sc+sc*(24-oc.bit_count())//48+3*(mb-mw))*(1-2*sd)
 TT={};H={};KL={};ND=BG=0
 class Ab(Exception):pass
@@ -74,8 +74,7 @@ def srch(s,d,a,b,pl,nc,gen=gen,apply=apply,order=order,ev=ev):
   if a>=b:k=(m[0][0],m[0][-1]);H[k]=H.get(k,0)+d*d;KL[pl]=m;break
  TT[s]=(d,best,(best>=b)+(best<=a0)*2,bm);return best
 def best_move(s,budget,mv=None,nc=0):
- global ND,BG;ND=0;BG=budget
- for d in(TT,H,KL):d.clear()
+ global ND,BG;ND=0;BG=budget;TT.clear();H.clear();KL.clear()
  mv=mv or gen(s)
  if not mv:return None,0,0
  bm,bs=mv[0],0
