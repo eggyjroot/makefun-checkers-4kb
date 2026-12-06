@@ -32,9 +32,9 @@ for i,(r,c)in enumerate(RC):
  PK[i]=272-3*(abs(c-3.5)+abs(r-3.5))
 PW=[PB[IX[(7-r,7-c)]]for r,c in RC]
 def ev(s):
- B,W,K,sd=s;oc=B|W;sc=mb=mw=0
- for q in bits(oc):
-  kg=K>>q&1;w=W>>q&1;sc+=(1-2*w)*(PK if kg else(PB,PW)[w])[q];mo=(NM[q][2*kg or w]&~oc).bit_count();mb+=mo*(1-w);mw+=mo*w
+ B,W,K,sd=s;oc=B|W;sc=mb=mw=0;x=oc
+ while x:
+  b=x&-x;q=b.bit_length()-1;x^=b;kg=K>>q&1;w=W>>q&1;sc+=(1-2*w)*(PK if kg else(PB,PW)[w])[q];mo=(NM[q][2*kg or w]&~oc).bit_count();mb+=mo*(1-w);mw+=mo*w
  return(sc+sc*(24-oc.bit_count())//48+3*(mb-mw))*(1-2*sd)
 TT={};H={};KL={};ND=BG=0
 class Ab(Exception):pass
@@ -52,7 +52,7 @@ def srch(s,d,a,b,pl,nc,gen=gen,apply=apply,order=order,ev=ev):
    if v>=b:return b
    if v>a:a=v
   return a
- tm=(ent:=TT.get(s+(nc,)))and ent[3]
+ tm=(ent:=TT.get(s))and ent[3]
  if ent and ent[0]>=d:
   ed,evv,fl,tm=ent
   if not fl:return evv
@@ -72,7 +72,7 @@ def srch(s,d,a,b,pl,nc,gen=gen,apply=apply,order=order,ev=ev):
   if v>best:best=v;bm=m
   if v>a:a=v
   if a>=b:k=(m[0][0],m[0][-1]);H[k]=H.get(k,0)+d*d;KL[pl]=m;break
- TT[s+(nc,)]=(d,best,(best>=b)+(best<=a0)*2,bm);return best
+ TT[s]=(d,best,(best>=b)+(best<=a0)*2,bm);return best
 def best_move(s,budget,mv=None,nc=0):
  global ND,BG;ND=0;BG=budget;TT.clear();H.clear();KL.clear()
  mv=mv or gen(s)
@@ -99,7 +99,7 @@ def run_env(u):
   s=parse(*g["position"].split()[:2])
   L=g["legal_moves"];mv=[m for m in gen(s)if mstr(m)in L]
   if mv[1:]:
-   m,_,nd=best_move(s,int(min((4e4,1e5)[(s[0]|s[1]).bit_count()<13],max(3e3,(18e6-SP)/((24-g["game"])*30+20)))),mv,g["no_capture_plies"]);SP+=nd;mv=mstr(m)
+   m,_,nd=best_move(s,int(min((4e4,1e5)[(s[0]|s[1]).bit_count()<13],max(3e3,(17e6-SP)/((24-g["game"])*30+20)))),mv,g["no_capture_plies"]);SP+=nd;mv=mstr(m)
   elif mv:mv=mstr(mv[0])
   else:mv=L[0]
   try:g=post(u,"/move",{"game":g["game"],"move":mv})
