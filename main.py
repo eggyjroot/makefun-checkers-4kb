@@ -6,17 +6,16 @@ def bits(x):
  while x:b=x&-x;yield b.bit_length()-1;x^=b
 def gen(s):
  B,W,K,sd=s;own=[B,W][sd];opp=B^W^own;occ=B|W;caps=[]
- for sq in bits(own):
-  kg=K>>sq&1;ds=DR[kg*2 or sd];st=[(sq,opp,occ,[sq],0)]
-  while st:
-   cur,op,oc,pa,cp=st.pop();ex=0
-   for d in ds:
-    nb,ld=NB[cur][d]
-    if ld>=0 and op>>nb&1 and not oc>>ld&1:
-     ex=1;npa=pa+[ld];ncp=cp|1<<nb
-     if not kg and RC[ld][0]==7-7*sd:caps.append((npa,ncp))
-     else:st.append((ld,op^(1<<nb),oc^(1<<cur|1<<nb|1<<ld),npa,ncp))
-   if not ex and cp:caps.append((pa,cp))
+ def dfs(cur,op,oc,pa,cp,kg):
+  ex=0
+  for d in DR[kg*2 or sd]:
+   nb,ld=NB[cur][d]
+   if ld>=0 and op>>nb&1 and not oc>>ld&1:
+    ex=1
+    if not kg and RC[ld][0]==7-7*sd:caps.append((pa+[ld],cp|1<<nb))
+    else:dfs(ld,op^(1<<nb),oc^(1<<cur|1<<nb|1<<ld),pa+[ld],cp|1<<nb,kg)
+  if not ex and cp:caps.append((pa,cp))
+ for sq in bits(own):dfs(sq,opp,occ,[sq],0,K>>sq&1)
  if caps:return caps
  return[([sq,x],0)for sq in bits(own)for d in DR[2*(K>>sq&1)or sd]if(x:=NB[sq][d][0])>=0 and not occ>>x&1]
 def apply(s,m):
@@ -34,24 +33,22 @@ for i,(r,c)in enumerate(RC):
 PW=[PB[IX[(7-r,7-c)]]for r,c in RC]
 def ev(s):
  B,W,K,sd=s;oc=B|W;sc=mb=mw=0
- for q in bits(B):
-  kg=K>>q&1;sc+=(PK if kg else PB)[q];mb+=(NM[q][2*kg]&~oc).bit_count()
- for q in bits(W):
-  kg=K>>q&1;sc-=(PK if kg else PW)[q];mw+=(NM[q][2*kg or 1]&~oc).bit_count()
+ for q in bits(oc):
+  kg=K>>q&1;w=W>>q&1;sc+=(1-2*w)*(PK if kg else(PB,PW)[w])[q];mo=(NM[q][2*kg or w]&~oc).bit_count();mb+=mo*(1-w);mw+=mo*w
  return(sc+sc*(24-oc.bit_count())//48+3*(mb-mw))*(1-2*sd)
-MATE=10**5;TT={};H={};KL={};ND=BG=0
+TT={};H={};KL={};ND=BG=0
 class Ab(Exception):pass
 def order(s,mv,tm,pl=0):return sorted(mv,key=lambda m:(m!=tm,-(c:=m[1]).bit_count()-2*(c&s[2]).bit_count()-(m[0][-1]<4 or m[0][-1]>27),-H.get((m[0][0],m[0][-1]),0)-50*(m==KL.get(pl))))
-def srch(s,d,a,b,pl,nc):
+def srch(s,d,a,b,pl,nc,gen=gen,apply=apply,order=order,ev=ev):
  global ND;ND+=1
  if ND>BG:raise Ab
  if nc>=40:return 0
  if d<1:
   mv=gen(s)
-  if not mv:return-MATE+pl
+  if not mv:return-99999+pl
   if not mv[0][1]:return min(b,max(a,ev(s)))
   for m in order(s,mv,None,pl):
-   v=-srch(apply(s,m),-1,-b,-a,pl+1,(nc+1)*(not m[1]))
+   v=-srch(apply(s,m),-1,-b,-a,pl+1,0)
    if v>=b:return b
    if v>a:a=v
   return a
@@ -62,7 +59,9 @@ def srch(s,d,a,b,pl,nc):
   a,b=(max(a,evv),b)if fl<2 else(a,min(b,evv))
   if a>=b:return evv
  mv=gen(s)
- if not mv:return-MATE+pl
+ if not mv:return-99999+pl
+ if d>2 and not mv[0][1] and (s[0]|s[1]).bit_count()>6 and s[s[3]]&~s[2]:
+  if -srch((s[0],s[1],s[2],1-s[3]),d-3,-b,-b+1,pl+1,nc+1)>=b:return b
  a0=a;best=-1e9;bm=mv[0]
  for i,m in enumerate(order(s,mv,tm,pl)):
   cn=(nc+1)*(not m[1])
@@ -75,21 +74,16 @@ def srch(s,d,a,b,pl,nc):
   if a>=b:k=(m[0][0],m[0][-1]);H[k]=H.get(k,0)+d*d;KL[pl]=m;break
  TT[s+(nc,)]=(d,best,(best>=b)+(best<=a0)*2,bm);return best
 def best_move(s,budget,mv=None,nc=0):
- global ND,BG;ND=0;BG=budget
- for d in(TT,H,KL):d.clear()
+ global ND,BG;ND=0;BG=budget;TT.clear();H.clear();KL.clear()
  mv=mv or gen(s)
  if not mv:return None,0,0
  bm,bs=mv[0],0
  for d in range(1,41):
   try:
-   lo,hi=bs-40,bs+40
-   while 1:
-    a=lo;cb=bm
-    for m in order(s,mv,bm):
-     v=-srch(apply(s,m),d-1,-hi,-a,1,(nc+1)*(not m[1]))
-     if v>a:a=v;cb=m
-    if lo<a<hi:break
-    lo,hi=-1e9,1e9
+   a=-1e9;cb=bm
+   for m in order(s,mv,bm):
+    v=-srch(apply(s,m),d-1,-1e9,-a,1,(nc+1)*(not m[1]))
+    if v>a:a=v;cb=m
    bm,bs=cb,a
   except Ab:break
  return bm,bs,ND
